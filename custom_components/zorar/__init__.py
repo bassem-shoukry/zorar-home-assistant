@@ -11,7 +11,7 @@ from .api import ZorarApiClient
 from .const import CONF_API_TOKEN, CONF_BASE_URL, DEFAULT_BASE_URL, DOMAIN
 from .coordinator import ZorarConfigEntry, ZorarCoordinator
 
-PLATFORMS: list[Platform] = [Platform.SWITCH]
+PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.SWITCH]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ZorarConfigEntry) -> bool:

@@ -1,8 +1,8 @@
 # Zorar for Home Assistant
 
-Control your [Zorar](https://zorarapp.com) smart power strip from Home Assistant: one switch per
-AC outlet, grouped by strip. Home Assistant talks to the Zorar cloud, the same way the Zorar app
-does, and checks for changes every 30 seconds.
+Control your [Zorar](https://zorarapp.com) smart power strip from Home Assistant: a switch,
+live power and today's energy for each AC outlet, grouped by strip. Home Assistant talks to the
+Zorar cloud, the same way the Zorar app does, and checks for changes every 30 seconds.
 
 ## Install
 
@@ -22,13 +22,17 @@ folder and restart.
 2. Choose **Pair with the Zorar app**. Home Assistant shows a code.
 3. In the Zorar app open **Account → Home Assistant**, enter the code and tap **Connect**.
 
-Home Assistant finishes on its own. Each strip appears as a device with four outlet switches.
+Home Assistant finishes on its own. Each strip appears as a device with four outlet switches and
+their power and energy sensors.
 
 ## Good to know
 
 - Only the four AC outlets are switches. The USB ports are always on.
-- There is no "all outlets" switch, and no power or energy sensors yet (the strip's units for
-  those readings are not verified).
+- There is no "all outlets" switch.
+- Power is in watts now, and energy is in watt-hours since midnight, Cairo time. They match the Zorar
+  app and are approximate: the strip's meter has not been checked against a reference meter.
+- To see an outlet in the Energy dashboard, open that dashboard's settings and add its
+  "energy today" sensor under individual devices.
 - A strip that is offline shows its outlets as unavailable.
 - To disconnect, open **Account → Home Assistant** in the Zorar app and tap **Revoke**.
 
