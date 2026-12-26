@@ -9,10 +9,8 @@ from homeassistant.components.switch import SwitchDeviceClass, SwitchEntity
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
-from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_call_later
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .api import (
     ZorarAuthError,
@@ -23,20 +21,14 @@ from .api import (
 )
 from .const import (
     DOMAIN,
-    MANUFACTURER,
-    MODEL,
     OPTIMISTIC_TIMEOUT,
     OUTLET_CHANNELS,
     REFRESH_DELAY_AFTER_COMMAND,
 )
 from .coordinator import ZorarConfigEntry, ZorarCoordinator
+from .entity import ZorarOutletEntity, strip_device_name
 
 PARALLEL_UPDATES = 1
-
-
-def strip_device_name(mac: str, strip: dict[str, Any]) -> str:
-    """Return the device name for a strip, falling back to its MAC suffix."""
-    return strip.get("name") or f"Zorar {mac[-4:]}"
 
 
 async def async_setup_entry(
@@ -90,43 +82,18 @@ async def async_setup_entry(
     entry.async_on_unload(coordinator.async_add_listener(_sync_devices))
 
 
-class ZorarOutletSwitch(CoordinatorEntity[ZorarCoordinator], SwitchEntity):
+class ZorarOutletSwitch(ZorarOutletEntity, SwitchEntity):
     """One switchable AC outlet on a Zorar strip."""
 
-    _attr_has_entity_name = True
     _attr_device_class = SwitchDeviceClass.OUTLET
 
     def __init__(self, coordinator: ZorarCoordinator, mac: str, channel: int) -> None:
-        super().__init__(coordinator)
-        self._mac = mac
-        self._channel = channel
+        super().__init__(coordinator, mac, channel)
         self._optimistic: bool | None = None
         self._cancel_refresh: CALLBACK_TYPE | None = None
         self._cancel_optimistic: CALLBACK_TYPE | None = None
         self._attr_unique_id = f"{mac}_{channel}"
-        strip = self._strip or {}
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, mac)},
-            name=strip_device_name(mac, strip),
-            manufacturer=MANUFACTURER,
-            model=MODEL,
-            sw_version=strip.get("firmware"),
-        )
         self._update_name()
-
-    @property
-    def _strip(self) -> dict[str, Any] | None:
-        return (self.coordinator.data or {}).get(self._mac)
-
-    @property
-    def _outlet(self) -> dict[str, Any] | None:
-        strip = self._strip
-        if not strip:
-            return None
-        for outlet in strip.get("outlets") or []:
-            if outlet.get("channel") == self._channel:
-                return outlet
-        return None
 
     def _update_name(self) -> None:
         outlet = self._outlet or {}

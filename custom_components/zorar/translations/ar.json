@@ -56,6 +56,20 @@
     }
   },
   "entity": {
+    "sensor": {
+      "named_outlet_power": {
+        "name": "قدرة {outlet}"
+      },
+      "named_outlet_energy_today": {
+        "name": "استهلاك {outlet} النهارده"
+      },
+      "outlet_power": {
+        "name": "قدرة المقبس {channel}"
+      },
+      "outlet_energy_today": {
+        "name": "استهلاك المقبس {channel} النهارده"
+      }
+    },
     "switch": {
       "outlet": {
         "name": "المقبس {channel}"

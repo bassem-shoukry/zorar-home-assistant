@@ -56,6 +56,20 @@
     }
   },
   "entity": {
+    "sensor": {
+      "named_outlet_power": {
+        "name": "{outlet} power"
+      },
+      "named_outlet_energy_today": {
+        "name": "{outlet} energy today"
+      },
+      "outlet_power": {
+        "name": "Outlet {channel} power"
+      },
+      "outlet_energy_today": {
+        "name": "Outlet {channel} energy today"
+      }
+    },
     "switch": {
       "outlet": {
         "name": "Outlet {channel}"
