@@ -34,6 +34,16 @@ class ZorarCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
             update_interval=SCAN_INTERVAL,
         )
         self.client = client
+        # The app's room per strip id, offered as the area of a new device.
+        self.rooms: dict[int, str] = {}
+
+    async def _async_setup(self) -> None:
+        try:
+            self.rooms = await self.client.async_get_rooms()
+        except ZorarError as err:
+            # Only a suggestion: an older server refuses it, and polling reports
+            # a real problem.
+            _LOGGER.debug("No rooms from Zorar: %s", err)
 
     async def _async_update_data(self) -> dict[str, dict[str, Any]]:
         try:

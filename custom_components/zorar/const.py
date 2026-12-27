@@ -23,3 +23,39 @@ OUTLET_CHANNELS: Final = (1, 2, 3, 4)
 
 MANUFACTURER: Final = "Zorar"
 MODEL: Final = "MTTL-W01"
+
+# The app's outlet icons (OutletIcon on the server) as Material Design Icons.
+OUTLET_ICONS: Final = {
+    "kettle": "mdi:kettle",
+    "coffee_maker": "mdi:coffee-maker",
+    "microwave": "mdi:microwave",
+    "oven": "mdi:stove",
+    "air_fryer": "mdi:pot-steam",
+    "blender": "mdi:blender",
+    "fridge": "mdi:fridge",
+    "dishwasher": "mdi:dishwasher",
+    "washer": "mdi:washing-machine",
+    "iron": "mdi:iron",
+    "vacuum": "mdi:vacuum",
+    "water_heater": "mdi:water-boiler",
+    "water_pump": "mdi:water-pump",
+    "ac": "mdi:air-conditioner",
+    "fan": "mdi:fan",
+    "heater": "mdi:radiator",
+    "air_purifier": "mdi:air-purifier",
+    "lamp": "mdi:lamp",
+    "desk_lamp": "mdi:desk-lamp",
+    "tv": "mdi:television",
+    "receiver": "mdi:satellite-variant",
+    "speaker": "mdi:speaker",
+    "radio": "mdi:radio",
+    "game_console": "mdi:gamepad-variant",
+    "computer": "mdi:desktop-tower-monitor",
+    "laptop": "mdi:laptop",
+    "printer": "mdi:printer",
+    "router": "mdi:router-wireless",
+    "camera": "mdi:cctv",
+    "charger": "mdi:battery-charging",
+    "battery": "mdi:battery",
+    "scooter": "mdi:scooter",
+}

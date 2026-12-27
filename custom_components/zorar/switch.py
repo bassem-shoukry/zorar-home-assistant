@@ -3,30 +3,29 @@
 from __future__ import annotations
 
 from datetime import datetime
+from functools import partial
 from typing import Any
 
 from homeassistant.components.switch import SwitchDeviceClass, SwitchEntity
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
-from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_call_later
 
-from .api import (
-    ZorarAuthError,
-    ZorarError,
-    ZorarForbiddenError,
-    ZorarRateLimitError,
-    ZorarStripOfflineError,
-)
 from .const import (
     DOMAIN,
     OPTIMISTIC_TIMEOUT,
     OUTLET_CHANNELS,
+    OUTLET_ICONS,
     REFRESH_DELAY_AFTER_COMMAND,
 )
 from .coordinator import ZorarConfigEntry, ZorarCoordinator
-from .entity import ZorarOutletEntity, strip_device_name
+from .entity import (
+    EntityFactories,
+    ZorarOutletEntity,
+    async_add_strip_entities,
+    strip_device_name,
+)
 
 PARALLEL_UPDATES = 1
 
@@ -39,47 +38,39 @@ async def async_setup_entry(
     """Add one switch per outlet channel and keep strip devices in sync."""
     coordinator = entry.runtime_data
     dev_reg = dr.async_get(hass)
-    known: set[str] = set()
 
     @callback
     def _sync_devices() -> None:
         if not coordinator.last_update_success:
             return
         data = coordinator.data or {}
-
-        # Strips no longer visible to the token (released or unshared).
         for device in dr.async_entries_for_config_entry(dev_reg, entry.entry_id):
             macs = {ident[1] for ident in device.identifiers if ident[0] == DOMAIN}
-            if macs and not macs & data.keys():
+            if not macs:
+                continue
+            strip = next((data[mac] for mac in macs if mac in data), None)
+            if strip is None:
+                # No longer visible to the token (released or unshared).
                 dev_reg.async_update_device(
                     device.id, remove_config_entry_id=entry.entry_id
                 )
-                known.difference_update(macs)
-        known.intersection_update(data.keys())
-
-        # Strips renamed in the app.
-        for mac, strip in data.items():
-            if mac not in known:
                 continue
-            device = dev_reg.async_get_device_by_identifier(
-                (DOMAIN, mac), entry.entry_id
-            )
-            name = strip_device_name(mac, strip)
-            if device is not None and device.name != name:
-                dev_reg.async_update_device(device.id, name=name)
+            # Renamed in the app, or running new firmware.
+            name = strip_device_name(strip["mac"], strip)
+            firmware = strip.get("firmware")
+            if (device.name, device.sw_version) != (name, firmware):
+                dev_reg.async_update_device(device.id, name=name, sw_version=firmware)
 
-        new_macs = [mac for mac in data if mac not in known]
-        if not new_macs:
-            return
-        known.update(new_macs)
-        async_add_entities(
-            ZorarOutletSwitch(coordinator, mac, channel)
-            for mac in new_macs
-            for channel in OUTLET_CHANNELS
-        )
+    def describe(mac: str, strip: dict[str, Any]) -> EntityFactories:
+        for channel in OUTLET_CHANNELS:
+            yield (
+                f"{mac}_{channel}",
+                partial(ZorarOutletSwitch, coordinator, mac, channel),
+            )
 
     _sync_devices()
     entry.async_on_unload(coordinator.async_add_listener(_sync_devices))
+    async_add_strip_entities(entry, async_add_entities, describe)
 
 
 class ZorarOutletSwitch(ZorarOutletEntity, SwitchEntity):
@@ -111,15 +102,12 @@ class ZorarOutletSwitch(ZorarOutletEntity, SwitchEntity):
 
     @property
     def available(self) -> bool:
-        strip = self._strip
-        outlet = self._outlet
-        return (
-            super().available
-            and strip is not None
-            and bool(strip.get("is_online"))
-            and outlet is not None
-            and outlet.get("relay_on") is not None
-        )
+        return super().available and (self._outlet or {}).get("relay_on") is not None
+
+    @property
+    def icon(self) -> str | None:
+        """Show the icon chosen in the app."""
+        return OUTLET_ICONS.get((self._outlet or {}).get("icon"))
 
     @property
     def is_on(self) -> bool | None:
@@ -155,39 +143,12 @@ class ZorarOutletSwitch(ZorarOutletEntity, SwitchEntity):
         await self._async_set_power(False)
 
     async def _async_set_power(self, on: bool) -> None:
-        strip = self._strip
-        if strip is None:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN, translation_key="strip_unavailable"
+        client = self.coordinator.client
+        await self._async_send(
+            lambda strip_id, channel: client.async_set_outlet_power(
+                strip_id, channel, on
             )
-        try:
-            await self.coordinator.client.async_set_outlet_power(
-                strip["id"], self._channel, on
-            )
-        except ZorarStripOfflineError as err:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN, translation_key="strip_offline"
-            ) from err
-        except ZorarRateLimitError as err:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN, translation_key="rate_limited"
-            ) from err
-        except ZorarAuthError as err:
-            self.coordinator.config_entry.async_start_reauth(self.hass)
-            raise HomeAssistantError(
-                translation_domain=DOMAIN, translation_key="auth_failed"
-            ) from err
-        except ZorarForbiddenError as err:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN, translation_key="forbidden"
-            ) from err
-        except ZorarError as err:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="command_failed",
-                translation_placeholders={"error": str(err)},
-            ) from err
-
+        )
         self._clear_optimistic()
         self._optimistic = on
         self._cancel_optimistic = async_call_later(
@@ -195,6 +156,21 @@ class ZorarOutletSwitch(ZorarOutletEntity, SwitchEntity):
         )
         self.async_write_ha_state()
         self._schedule_refresh()
+
+    async def async_set_timer(self, action: str, minutes: int) -> None:
+        """Switch the outlet on or off later; the server runs the timer."""
+        client = self.coordinator.client
+        await self._async_send(
+            lambda strip_id, channel: client.async_set_timer(
+                strip_id, channel, action, minutes
+            )
+        )
+        await self.coordinator.async_request_refresh()
+
+    async def async_clear_timer(self) -> None:
+        """Cancel the outlet's timer."""
+        await self._async_send(self.coordinator.client.async_clear_timer)
+        await self.coordinator.async_request_refresh()
 
     @callback
     def _optimistic_expired(self, _now: datetime) -> None:

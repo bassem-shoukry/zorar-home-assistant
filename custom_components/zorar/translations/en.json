@@ -56,18 +56,70 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "named_outlet_power_limit": {
+        "name": "{outlet} power limit reached"
+      },
+      "outlet_power_limit": {
+        "name": "Outlet {channel} power limit reached"
+      },
+      "fault": {
+        "name": "Fault"
+      }
+    },
+    "button": {
+      "named_outlet_restart": {
+        "name": "Restart {outlet}"
+      },
+      "outlet_restart": {
+        "name": "Restart outlet {channel}"
+      }
+    },
     "sensor": {
       "named_outlet_power": {
         "name": "{outlet} power"
       },
-      "named_outlet_energy_today": {
-        "name": "{outlet} energy today"
-      },
       "outlet_power": {
         "name": "Outlet {channel} power"
       },
+      "named_outlet_energy_today": {
+        "name": "{outlet} energy today"
+      },
       "outlet_energy_today": {
         "name": "Outlet {channel} energy today"
+      },
+      "named_outlet_current": {
+        "name": "{outlet} current"
+      },
+      "outlet_current": {
+        "name": "Outlet {channel} current"
+      },
+      "named_outlet_timer": {
+        "name": "{outlet} timer",
+        "state_attributes": {
+          "action": {
+            "name": "Action",
+            "state": {
+              "on": "Switch on",
+              "off": "Switch off"
+            }
+          }
+        }
+      },
+      "outlet_timer": {
+        "name": "Outlet {channel} timer",
+        "state_attributes": {
+          "action": {
+            "name": "Action",
+            "state": {
+              "on": "Switch on",
+              "off": "Switch off"
+            }
+          }
+        }
+      },
+      "wifi_signal": {
+        "name": "Wi-Fi signal"
       }
     },
     "switch": {
@@ -94,6 +146,38 @@
     },
     "command_failed": {
       "message": "Zorar command failed: {error}"
+    },
+    "outlet_busy": "This outlet is busy; try again in a moment",
+    "outlet_off": "This outlet is off, so it cannot be restarted",
+    "outlet_protected": "This outlet is protected in the Zorar app, so it cannot be restarted",
+    "installer_firmware": "Finish installing the strip's firmware in the Zorar app first"
+  },
+  "services": {
+    "set_timer": {
+      "name": "Set outlet timer",
+      "description": "Switches an outlet on or off after some minutes. The Zorar server runs the timer, so it works even when Home Assistant is off.",
+      "fields": {
+        "action": {
+          "name": "Action",
+          "description": "What to do when the time is up."
+        },
+        "minutes": {
+          "name": "Minutes",
+          "description": "How long to wait, up to 24 hours."
+        }
+      }
+    },
+    "clear_timer": {
+      "name": "Cancel outlet timer",
+      "description": "Cancels the timer of an outlet."
+    }
+  },
+  "selector": {
+    "timer_action": {
+      "options": {
+        "on": "Switch on",
+        "off": "Switch off"
+      }
     }
   }
 }
