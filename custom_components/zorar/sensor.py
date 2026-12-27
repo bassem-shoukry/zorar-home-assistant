@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from functools import partial
 from typing import Any
 
@@ -33,7 +33,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import ExtraStoredData, RestoredExtraData
 from homeassistant.util import dt as dt_util
 
-from .const import OUTLET_CHANNELS
+from .const import ENERGY_TIME_ZONE, OUTLET_CHANNELS
 from .coordinator import ZorarConfigEntry, ZorarCoordinator
 from .entity import (
     EntityFactories,
@@ -174,7 +174,13 @@ async def async_setup_entry(
                     yield (
                         f"{mac}_{channel}_{description.key}",
                         partial(
-                            ZorarOutletSensor, coordinator, mac, channel, description
+                            ZorarEnergyTodaySensor
+                            if description.key == "energy_today"
+                            else ZorarOutletSensor,
+                            coordinator,
+                            mac,
+                            channel,
+                            description,
                         ),
                     )
 
@@ -228,6 +234,50 @@ class ZorarOutletSensor(ZorarOutletDetailEntity, SensorEntity):
         if self.entity_description.key != "timer":
             return None
         return {"action": ((self._outlet or {}).get("timer") or {}).get("action")}
+
+
+class ZorarEnergyTodaySensor(ZorarOutletSensor):
+    """The energy an outlet has used today.
+
+    The server's figure can step back a little when a strip reconnects. Home
+    Assistant would subtract that from the outlet's consumption, so the highest
+    figure of the day is kept. Below half is always taken over: that is a new day,
+    also when this clock is a little ahead of the server's.
+    """
+
+    _highest: int | None = None
+    _day: date | None = None
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self._time_zone = await dt_util.async_get_time_zone(ENERGY_TIME_ZONE)
+        self._keep_highest()
+
+    @property
+    def native_value(self) -> int | None:
+        if (self._outlet or {}).get("energy_today_wh") is None:
+            return None
+        return self._highest
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        self._keep_highest()
+        super()._handle_coordinator_update()
+
+    @callback
+    def _keep_highest(self) -> None:
+        energy = (self._outlet or {}).get("energy_today_wh")
+        if energy is None:
+            return
+        today = dt_util.now(self._time_zone).date()
+        if (
+            self._highest is not None
+            and today == self._day
+            and self._highest / 2 <= energy < self._highest
+        ):
+            return
+        self._highest = energy
+        self._day = today
 
 
 class ZorarEnergyTotalSensor(ZorarOutletDetailEntity, RestoreSensor):

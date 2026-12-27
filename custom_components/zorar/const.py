@@ -24,6 +24,9 @@ OUTLET_CHANNELS: Final = (1, 2, 3, 4)
 MANUFACTURER: Final = "Zorar"
 MODEL: Final = "MTTL-W01"
 
+# The server starts "energy today" again at midnight here.
+ENERGY_TIME_ZONE: Final = "Africa/Cairo"
+
 # The app's outlet icons (OutletIcon on the server) as Material Design Icons.
 OUTLET_ICONS: Final = {
     "kettle": "mdi:kettle",

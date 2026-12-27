@@ -76,6 +76,8 @@ data:
 - To see an outlet in the Energy dashboard, open that dashboard's settings and add its
   "energy total" sensor under individual devices. "Energy today" works there too, but can miss a little
   around midnight, so use only one of the two.
+- Home Assistant counts from the moment a sensor is added, so energy used before that is not in the
+  dashboard. The Zorar app still shows it.
 - A strip that is offline shows its outlets as unavailable.
 - An outlet that is protected in the Zorar app cannot be restarted from Home Assistant.
 - For a problem report, attach the file from **Download diagnostics** on the integration's page. It leaves
