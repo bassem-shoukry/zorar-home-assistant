@@ -48,6 +48,9 @@ PARALLEL_UPDATES = 0
 # Strips report their Wi-Fi signal every 10 minutes at most.
 WIFI_SIGNAL_MAX_AGE = timedelta(minutes=30)
 
+# More than one outlet can use. A larger rise is a bad meter reading.
+MAX_ENERGY_WH_PER_HOUR = 4000
+
 
 def _thousandth(key: str) -> Callable[[dict[str, Any]], float | None]:
     def value(outlet: dict[str, Any]) -> float | None:
@@ -286,6 +289,8 @@ class ZorarEnergyTotalSensor(ZorarOutletDetailEntity, RestoreSensor):
     It starts at the strip's own counter. That counter can restart from zero or
     step back a little when the strip reconnects, so the total is kept here, by
     the server's rule: below half is a restart, a smaller drop counts as nothing.
+    A strip can also add a bad reading to its counter for good, so a rise that is
+    too large for the time since the last reading is not counted.
     """
 
     entity_description = ENERGY_TOTAL
@@ -294,6 +299,7 @@ class ZorarEnergyTotalSensor(ZorarOutletDetailEntity, RestoreSensor):
         super().__init__(coordinator, mac, channel, ENERGY_TOTAL.key)
         self._meter: int | None = None
         self._total: int | None = None
+        self._read_at: datetime | None = None
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
@@ -301,11 +307,18 @@ class ZorarEnergyTotalSensor(ZorarOutletDetailEntity, RestoreSensor):
             stored = last.as_dict()
             self._meter = stored.get("meter")
             self._total = stored.get("total")
+            self._read_at = dt_util.parse_datetime(stored.get("read_at") or "")
         self._count()
 
     @property
     def extra_restore_state_data(self) -> ExtraStoredData:
-        return RestoredExtraData({"meter": self._meter, "total": self._total})
+        return RestoredExtraData(
+            {
+                "meter": self._meter,
+                "total": self._total,
+                "read_at": self._read_at and self._read_at.isoformat(),
+            }
+        )
 
     @property
     def native_value(self) -> int | None:
@@ -318,13 +331,27 @@ class ZorarEnergyTotalSensor(ZorarOutletDetailEntity, RestoreSensor):
 
     @callback
     def _count(self) -> None:
-        meter = (self._outlet or {}).get("energy_meter_wh")
+        outlet = self._outlet or {}
+        meter = outlet.get("energy_meter_wh")
         if meter is None:
             return
+        read_at = dt_util.parse_datetime(outlet.get("reported_at") or "")
         if self._meter is None or self._total is None:
             self._total = meter
-        elif meter >= self._meter:
-            self._total += meter - self._meter
-        elif meter < self._meter / 2:
-            self._total += meter
+        else:
+            used = 0
+            if meter >= self._meter:
+                used = meter - self._meter
+            elif meter < self._meter / 2:
+                used = meter
+            if self._possible(used, read_at):
+                self._total += used
+        self._read_at = read_at
         self._meter = meter
+
+    def _possible(self, used: int, read_at: datetime | None) -> bool:
+        """Say whether an outlet can have used this much since the last reading."""
+        if read_at is None or self._read_at is None:
+            return True
+        hours = max((read_at - self._read_at) / timedelta(hours=1), 1)
+        return used <= MAX_ENERGY_WH_PER_HOUR * hours

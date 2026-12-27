@@ -78,6 +78,8 @@ data:
   around midnight, so use only one of the two.
 - Home Assistant counts from the moment a sensor is added, so energy used before that is not in the
   dashboard. The Zorar app still shows it.
+- "Energy total" leaves out a jump that is larger than an outlet can use, because that is a bad meter
+  reading. It can then be lower than the figure in the Zorar app.
 - A strip that is offline shows its outlets as unavailable.
 - An outlet that is protected in the Zorar app cannot be restarted from Home Assistant.
 - For a problem report, attach the file from **Download diagnostics** on the integration's page. It leaves
