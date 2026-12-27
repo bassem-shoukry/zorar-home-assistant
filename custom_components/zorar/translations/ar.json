@@ -56,18 +56,76 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "named_outlet_power_limit": {
+        "name": "{outlet} عدّى حد القدرة"
+      },
+      "outlet_power_limit": {
+        "name": "المقبس {channel} عدّى حد القدرة"
+      },
+      "fault": {
+        "name": "عطل"
+      }
+    },
+    "button": {
+      "named_outlet_restart": {
+        "name": "إعادة تشغيل {outlet}"
+      },
+      "outlet_restart": {
+        "name": "إعادة تشغيل المقبس {channel}"
+      }
+    },
     "sensor": {
       "named_outlet_power": {
         "name": "قدرة {outlet}"
       },
-      "named_outlet_energy_today": {
-        "name": "استهلاك {outlet} النهارده"
-      },
       "outlet_power": {
         "name": "قدرة المقبس {channel}"
       },
+      "named_outlet_energy_today": {
+        "name": "استهلاك {outlet} النهارده"
+      },
       "outlet_energy_today": {
         "name": "استهلاك المقبس {channel} النهارده"
+      },
+      "named_outlet_current": {
+        "name": "تيار {outlet}"
+      },
+      "outlet_current": {
+        "name": "تيار المقبس {channel}"
+      },
+      "named_outlet_timer": {
+        "name": "مؤقت {outlet}",
+        "state_attributes": {
+          "action": {
+            "name": "الإجراء",
+            "state": {
+              "on": "تشغيل",
+              "off": "إطفاء"
+            }
+          }
+        }
+      },
+      "outlet_timer": {
+        "name": "مؤقت المقبس {channel}",
+        "state_attributes": {
+          "action": {
+            "name": "الإجراء",
+            "state": {
+              "on": "تشغيل",
+              "off": "إطفاء"
+            }
+          }
+        }
+      },
+      "wifi_signal": {
+        "name": "إشارة الواي فاي"
+      },
+      "named_outlet_energy_total": {
+        "name": "إجمالي استهلاك {outlet}"
+      },
+      "outlet_energy_total": {
+        "name": "إجمالي استهلاك المقبس {channel}"
       }
     },
     "switch": {
@@ -94,6 +152,46 @@
     },
     "command_failed": {
       "message": "أمر Zorar ما اتنفذش: {error}"
+    },
+    "outlet_busy": {
+      "message": "المقبس ده مشغول؛ جرّب تاني بعد لحظات"
+    },
+    "outlet_off": {
+      "message": "المقبس ده مطفي، فمش هينفع يتعمله إعادة تشغيل"
+    },
+    "outlet_protected": {
+      "message": "المقبس ده محمي في تطبيق Zorar، فمش هينفع يتعمله إعادة تشغيل"
+    },
+    "installer_firmware": {
+      "message": "كمّل تثبيت برنامج المشترك من تطبيق Zorar الأول"
+    }
+  },
+  "services": {
+    "set_timer": {
+      "name": "ضبط مؤقت للمقبس",
+      "description": "بيشغّل المقبس أو يطفيه بعد عدد دقايق. خادم Zorar هو اللي بينفّذ المؤقت، فبيشتغل حتى لو Home Assistant مقفول.",
+      "fields": {
+        "action": {
+          "name": "الإجراء",
+          "description": "اللي هيحصل لما الوقت يخلص."
+        },
+        "minutes": {
+          "name": "الدقايق",
+          "description": "مدة الانتظار، لحد 24 ساعة."
+        }
+      }
+    },
+    "clear_timer": {
+      "name": "إلغاء مؤقت المقبس",
+      "description": "بيلغي المؤقت بتاع المقبس."
+    }
+  },
+  "selector": {
+    "timer_action": {
+      "options": {
+        "on": "تشغيل",
+        "off": "إطفاء"
+      }
     }
   }
 }

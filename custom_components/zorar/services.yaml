@@ -1,0 +1,30 @@
+set_timer:
+  target:
+    entity:
+      integration: zorar
+      domain: switch
+  fields:
+    action:
+      required: true
+      default: "off"
+      selector:
+        select:
+          translation_key: timer_action
+          options:
+            - "on"
+            - "off"
+    minutes:
+      required: true
+      default: 30
+      selector:
+        number:
+          min: 1
+          max: 1440
+          unit_of_measurement: min
+          mode: box
+
+clear_timer:
+  target:
+    entity:
+      integration: zorar
+      domain: switch

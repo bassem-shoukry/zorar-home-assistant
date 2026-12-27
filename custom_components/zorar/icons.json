@@ -1,0 +1,20 @@
+{
+  "entity": {
+    "sensor": {
+      "named_outlet_timer": {
+        "default": "mdi:timer-outline"
+      },
+      "outlet_timer": {
+        "default": "mdi:timer-outline"
+      }
+    }
+  },
+  "services": {
+    "set_timer": {
+      "service": "mdi:timer-plus-outline"
+    },
+    "clear_timer": {
+      "service": "mdi:timer-off-outline"
+    }
+  }
+}

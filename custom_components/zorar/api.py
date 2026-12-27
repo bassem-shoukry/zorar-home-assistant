@@ -36,8 +36,12 @@ class ZorarForbiddenError(ZorarError):
     """The token lacks access to the resource (HTTP 403)."""
 
 
-class ZorarStripOfflineError(ZorarError):
-    """The strip is offline, so the command was refused (HTTP 409)."""
+class ZorarRefusedError(ZorarError):
+    """The command cannot run now (HTTP 409); no code means the strip is offline."""
+
+    def __init__(self, code: str | None = None) -> None:
+        super().__init__(f"Refused: {code or 'strip is offline'}")
+        self.code = code
 
 
 class ZorarRateLimitError(ZorarError):
@@ -160,6 +164,45 @@ class ZorarApiClient:
         )
         return data if isinstance(data, dict) else {}
 
+    async def async_restart_outlet(
+        self, strip_id: int, channel: int, request_key: str
+    ) -> dict[str, Any]:
+        """Switch an outlet off and shortly after on again, run by the server."""
+        return await self._request(
+            "POST",
+            f"/strips/{strip_id}/outlets/{channel}/restart",
+            json={"request_key": request_key},
+        )
+
+    async def async_set_timer(
+        self, strip_id: int, channel: int, action: str, minutes: int
+    ) -> dict[str, Any]:
+        """Switch an outlet on or off after some minutes, run by the server."""
+        return await self._request(
+            "PUT",
+            f"/strips/{strip_id}/outlets/{channel}/timer",
+            json={"action": action, "minutes": minutes},
+        )
+
+    async def async_clear_timer(self, strip_id: int, channel: int) -> dict[str, Any]:
+        """Cancel the timer of an outlet."""
+        return await self._request(
+            "DELETE", f"/strips/{strip_id}/outlets/{channel}/timer"
+        )
+
+    async def async_get_rooms(self) -> dict[int, str]:
+        """Return the app's room name for each strip that is in a room."""
+        places = await self._request("GET", "/places")
+        try:
+            return {
+                strip_id: room["name"]
+                for place in places
+                for room in place["rooms"]
+                for strip_id in room["strip_ids"]
+            }
+        except (KeyError, TypeError) as err:
+            raise ZorarConnectionError("Unexpected /places response") from err
+
     async def _request(
         self, method: str, path: str, json: dict[str, Any] | None = None
     ) -> Any:
@@ -181,7 +224,7 @@ class ZorarApiClient:
                 if status == 403:
                     raise ZorarForbiddenError("Token lacks access")
                 if status == 409:
-                    raise ZorarStripOfflineError("Strip is offline")
+                    raise ZorarRefusedError(await _error_code(resp))
                 if status == 429:
                     raise ZorarRateLimitError("Rate limited")
                 if status >= 400:
@@ -201,3 +244,13 @@ class ZorarApiClient:
         if not isinstance(payload, dict) or "data" not in payload:
             raise ZorarConnectionError("Response has no data envelope")
         return payload["data"]
+
+
+async def _error_code(resp: aiohttp.ClientResponse) -> str | None:
+    """Return the `code` of an error response, if it has one."""
+    try:
+        payload = await resp.json(content_type=None)
+    except ValueError:
+        return None
+    code = payload.get("code") if isinstance(payload, dict) else None
+    return code if isinstance(code, str) else None
