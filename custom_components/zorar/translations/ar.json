@@ -120,6 +120,12 @@
       },
       "wifi_signal": {
         "name": "إشارة الواي فاي"
+      },
+      "named_outlet_energy_total": {
+        "name": "إجمالي استهلاك {outlet}"
+      },
+      "outlet_energy_total": {
+        "name": "إجمالي استهلاك المقبس {channel}"
       }
     },
     "switch": {

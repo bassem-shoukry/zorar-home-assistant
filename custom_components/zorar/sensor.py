@@ -14,6 +14,7 @@ from functools import partial
 from typing import Any
 
 from homeassistant.components.sensor import (
+    RestoreSensor,
     SensorDeviceClass,
     SensorEntity,
     SensorEntityDescription,
@@ -27,8 +28,9 @@ from homeassistant.const import (
     UnitOfEnergy,
     UnitOfPower,
 )
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.restore_state import ExtraStoredData, RestoredExtraData
 from homeassistant.util import dt as dt_util
 
 from .const import OUTLET_CHANNELS
@@ -112,6 +114,15 @@ OUTLET_SENSORS: tuple[ZorarSensorDescription, ...] = (
     ),
 )
 
+ENERGY_TOTAL = SensorEntityDescription(
+    key="energy_total",
+    device_class=SensorDeviceClass.ENERGY,
+    state_class=SensorStateClass.TOTAL_INCREASING,
+    native_unit_of_measurement=UnitOfEnergy.WATT_HOUR,
+    suggested_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+    suggested_display_precision=2,
+)
+
 STRIP_SENSORS: tuple[ZorarSensorDescription, ...] = (
     ZorarSensorDescription(
         key="voltage",
@@ -153,6 +164,11 @@ async def async_setup_entry(
                 )
         for channel in OUTLET_CHANNELS:
             outlet = find_outlet(strip, channel) or {}
+            if outlet.get("energy_meter_wh") is not None:
+                yield (
+                    f"{mac}_{channel}_energy_total",
+                    partial(ZorarEnergyTotalSensor, coordinator, mac, channel),
+                )
             for description in OUTLET_SENSORS:
                 if description.supported_fn(outlet):
                     yield (
@@ -212,3 +228,53 @@ class ZorarOutletSensor(ZorarOutletDetailEntity, SensorEntity):
         if self.entity_description.key != "timer":
             return None
         return {"action": ((self._outlet or {}).get("timer") or {}).get("action")}
+
+
+class ZorarEnergyTotalSensor(ZorarOutletDetailEntity, RestoreSensor):
+    """All the energy an outlet has used, as a total that never goes down.
+
+    It starts at the strip's own counter. That counter can restart from zero or
+    step back a little when the strip reconnects, so the total is kept here, by
+    the server's rule: below half is a restart, a smaller drop counts as nothing.
+    """
+
+    entity_description = ENERGY_TOTAL
+
+    def __init__(self, coordinator: ZorarCoordinator, mac: str, channel: int) -> None:
+        super().__init__(coordinator, mac, channel, ENERGY_TOTAL.key)
+        self._meter: int | None = None
+        self._total: int | None = None
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        if (last := await self.async_get_last_extra_data()) is not None:
+            stored = last.as_dict()
+            self._meter = stored.get("meter")
+            self._total = stored.get("total")
+        self._count()
+
+    @property
+    def extra_restore_state_data(self) -> ExtraStoredData:
+        return RestoredExtraData({"meter": self._meter, "total": self._total})
+
+    @property
+    def native_value(self) -> int | None:
+        return self._total
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        self._count()
+        super()._handle_coordinator_update()
+
+    @callback
+    def _count(self) -> None:
+        meter = (self._outlet or {}).get("energy_meter_wh")
+        if meter is None:
+            return
+        if self._meter is None or self._total is None:
+            self._total = meter
+        elif meter >= self._meter:
+            self._total += meter - self._meter
+        elif meter < self._meter / 2:
+            self._total += meter
+        self._meter = meter

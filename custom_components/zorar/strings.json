@@ -120,6 +120,12 @@
       },
       "wifi_signal": {
         "name": "Wi-Fi signal"
+      },
+      "named_outlet_energy_total": {
+        "name": "{outlet} energy total"
+      },
+      "outlet_energy_total": {
+        "name": "Outlet {channel} energy total"
       }
     },
     "switch": {

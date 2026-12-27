@@ -36,6 +36,7 @@ For each AC outlet:
 - **Restart** button: off, then on again after 10 seconds. Zorar runs both steps, so it is safe for the
   outlet that powers your router. It is available while the outlet is on.
 - **Power** (watts now) and **energy today** (watt-hours since midnight, Cairo time).
+- **Energy total** (kilowatt-hours): everything the outlet has used. Use this one in the Energy dashboard.
 - **Current** in amps, on strips whose firmware measures it.
 - **Timer**: when the outlet's timer ends, and whether it switches on or off.
 - **Power limit reached**, once the outlet has a power limit in the app.
@@ -73,7 +74,8 @@ data:
 - The readings match the Zorar app and are approximate: the strip's meter has not been checked against a
   reference meter.
 - To see an outlet in the Energy dashboard, open that dashboard's settings and add its
-  "energy today" sensor under individual devices.
+  "energy total" sensor under individual devices. "Energy today" works there too, but can miss a little
+  around midnight, so use only one of the two.
 - A strip that is offline shows its outlets as unavailable.
 - An outlet that is protected in the Zorar app cannot be restarted from Home Assistant.
 - For a problem report, attach the file from **Download diagnostics** on the integration's page. It leaves
