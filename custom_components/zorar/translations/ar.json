@@ -147,10 +147,18 @@
     "command_failed": {
       "message": "أمر Zorar ما اتنفذش: {error}"
     },
-    "outlet_busy": "المقبس ده مشغول؛ جرّب تاني بعد لحظات",
-    "outlet_off": "المقبس ده مطفي، فمش هينفع يتعمله إعادة تشغيل",
-    "outlet_protected": "المقبس ده محمي في تطبيق Zorar، فمش هينفع يتعمله إعادة تشغيل",
-    "installer_firmware": "كمّل تثبيت برنامج المشترك من تطبيق Zorar الأول"
+    "outlet_busy": {
+      "message": "المقبس ده مشغول؛ جرّب تاني بعد لحظات"
+    },
+    "outlet_off": {
+      "message": "المقبس ده مطفي، فمش هينفع يتعمله إعادة تشغيل"
+    },
+    "outlet_protected": {
+      "message": "المقبس ده محمي في تطبيق Zorar، فمش هينفع يتعمله إعادة تشغيل"
+    },
+    "installer_firmware": {
+      "message": "كمّل تثبيت برنامج المشترك من تطبيق Zorar الأول"
+    }
   },
   "services": {
     "set_timer": {

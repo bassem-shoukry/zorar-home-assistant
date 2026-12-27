@@ -147,10 +147,18 @@
     "command_failed": {
       "message": "Zorar command failed: {error}"
     },
-    "outlet_busy": "This outlet is busy; try again in a moment",
-    "outlet_off": "This outlet is off, so it cannot be restarted",
-    "outlet_protected": "This outlet is protected in the Zorar app, so it cannot be restarted",
-    "installer_firmware": "Finish installing the strip's firmware in the Zorar app first"
+    "outlet_busy": {
+      "message": "This outlet is busy; try again in a moment"
+    },
+    "outlet_off": {
+      "message": "This outlet is off, so it cannot be restarted"
+    },
+    "outlet_protected": {
+      "message": "This outlet is protected in the Zorar app, so it cannot be restarted"
+    },
+    "installer_firmware": {
+      "message": "Finish installing the strip's firmware in the Zorar app first"
+    }
   },
   "services": {
     "set_timer": {
