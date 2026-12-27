@@ -10,8 +10,8 @@ keep internal details (servers, customers, plans) out of code, commits and issue
 - The same `custom_components/zorar` folder is in the `zorar-app` repo, which also holds the tests
   (`home_assistant/`). Make a change in both repos together so the two copies stay identical.
 - Home Assistant talks only to the Zorar cloud API, never to a strip. `api.py` is the HTTP client,
-  `coordinator.py` polls `GET /strips` every 30 seconds, `switch.py` makes one switch and `sensor.py` two
-  sensors per AC outlet (shared base in `entity.py`), and `config_flow.py` pairs with the app by a code or a pasted token.
+  `coordinator.py` polls `GET /strips` every 30 seconds, `entity.py` holds the base entities and adds each
+  entity once its strip reports the reading, `services.py` registers the timer actions, and `config_flow.py` pairs with the app by a code or a pasted token.
 - The server lets a Home Assistant token call only a short list of routes
   (`RestrictHomeAssistantToken::ALLOWED_ROUTES` in `zorar-backend`). A new endpoint here gets a 403 until that
   list is changed and deployed.
@@ -36,9 +36,10 @@ This repo's own CI (`.github/workflows/validate.yml`) runs only hassfest and the
 - An outlet is unavailable when its strip is offline or its relay state is unknown. Never show that as off.
 - The USB ports cannot be switched and get no entity. The power and energy sensors
   show the same watts and Wh as the app. The units are unverified, so the README calls them approximate.
-- `unique_id` is `<mac>_<channel>` for a switch, `<mac>_<channel>_power` and `<mac>_<channel>_energy_today` for a
-  sensor. Changing it breaks users' dashboards and automations.
+- `unique_id` is `<mac>_<channel>` for a switch, `<mac>_<channel>_<key>` for anything else on an outlet and
+  `<mac>_<key>` for the strip. Changing it breaks users' dashboards and automations.
 - A new string goes in `strings.json`, `translations/en.json` (the same content) and `translations/ar.json`.
-- Users receive a change when `version` in `manifest.json` goes up and the change is on `main`.
+- Users receive a change when `version` in `manifest.json` goes up and the change is on `main`. Then
+  publish a GitHub release `v<version>` at that commit, or HACS keeps showing the previous release.
 
 Commit messages carry no attribution trailers.
