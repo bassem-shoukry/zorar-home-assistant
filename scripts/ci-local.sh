@@ -19,10 +19,20 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 trap 'exit 130' INT TERM
 
+refresh=
 if [ -z "$(find "$cache/ready" -mtime -1 2> /dev/null)" ]; then
+    refresh=1
     mkdir -p "$cache" "$work/core"
-    curl -fsSL --retry 5 --retry-all-errors https://codeload.github.com/home-assistant/core/tar.gz/refs/heads/dev \
-        | tar -xz -C "$work/core" --strip-components=1
+    if ! curl -fsSL --retry 5 --retry-all-errors -o "$work/core.tgz" \
+        https://codeload.github.com/home-assistant/core/tar.gz/refs/heads/dev; then
+        [ -f "$cache/ready" ] || { echo "ci-local: could not download hassfest." >&2; exit 1; }
+        echo "ci-local: WARNING: could not download today's hassfest, using the last one." >&2
+        refresh=
+    fi
+fi
+
+if [ -n "$refresh" ]; then
+    tar -xzf "$work/core.tgz" -C "$work/core" --strip-components=1
     rm -rf "$core" "$cache/ready"
     mv "$work/core" "$core"
     cd "$core"
