@@ -32,18 +32,22 @@ if [ -z "$(find "$cache/ready" -mtime -1 2> /dev/null)" ]; then
 fi
 
 if [ -n "$refresh" ]; then
-    tar -xzf "$work/core.tgz" -C "$work/core" --strip-components=1
+    # Home Assistant's own tests are most of the download, and hassfest does not need them.
+    tar -xzf "$work/core.tgz" -C "$work/core" --strip-components=1 --exclude '*/tests/*'
     rm -rf "$core" "$cache/ready"
     mv "$work/core" "$core"
     cd "$core"
     pin() { sed -n "s/^\($1==[^ ;]*\).*/\1/p" "$2" | head -n 1; }
+    # The newest uv, from PyPI: an older one does not know the Python release that hassfest needs.
+    new_uv() { uv tool run --quiet uv@latest "$@"; }
+    python=$(sed -n 's/^requires-python *= *"\(.*\)".*/\1/p' pyproject.toml)
     # The packages of hassfest's own Docker image (script/hassfest/docker/Dockerfile).
-    uv venv --quiet --clear --python "$(cut -d. -f1,2 .python-version)" "$cache/venv"
+    new_uv venv --quiet --clear --python "$python" "$cache/venv"
     export VIRTUAL_ENV="$cache/venv"
-    uv pip install --quiet "$(pin pipdeptree requirements_test.txt)" "$(pin tqdm requirements_test.txt)" \
+    new_uv pip install --quiet "$(pin pipdeptree requirements_test.txt)" "$(pin tqdm requirements_test.txt)" \
         "$(pin ruff requirements_test_pre_commit.txt)"
-    uv pip install --quiet -c homeassistant/package_constraints.txt -r requirements.txt
-    uv pip install --quiet --no-deps -e packages/hassfest
+    new_uv pip install --quiet -c homeassistant/package_constraints.txt -r requirements.txt
+    new_uv pip install --quiet --no-deps -e packages/hassfest
     touch "$cache/ready"
 fi
 
