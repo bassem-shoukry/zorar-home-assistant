@@ -2,6 +2,7 @@ name: Validate
 
 on:
   push:
+    branches: [main]   # a branch is checked once, by its pull request
   pull_request:
   schedule:
     - cron: "0 3 * * 1"
