@@ -40,7 +40,8 @@ if [ -n "$refresh" ]; then
     pin() { sed -n "s/^\($1==[^ ;]*\).*/\1/p" "$2" | head -n 1; }
     # The newest uv, from PyPI: an older one does not know the Python release that hassfest needs.
     new_uv() { uv tool run --quiet uv@latest "$@"; }
-    python=$(sed -n 's/^requires-python *= *"\(.*\)".*/\1/p' pyproject.toml)
+    # Exactly the release Home Assistant names: its pinned packages do not install on a newer Python.
+    python=$(cat .python-version)
     # The packages of hassfest's own Docker image (script/hassfest/docker/Dockerfile).
     new_uv venv --quiet --clear --python "$python" "$cache/venv"
     export VIRTUAL_ENV="$cache/venv"
