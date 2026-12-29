@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Runs hassfest, the Home Assistant validator that GitHub runs here, on this machine against one commit.
+# Run it before every push; the pre-push hook runs it too: git config core.hooksPath scripts/hooks
+#
+#   scripts/ci-local.sh [ref]   # HEAD without a ref
+#
+# Needs uv. The first run of a day downloads hassfest from Home Assistant's dev branch, the version that
+# GitHub's action uses, into ~/.cache/zorar-hassfest. The HACS check reads the repository on GitHub, so it
+# runs only there.
+set -euo pipefail
+
+root=$(git rev-parse --show-toplevel)
+sha=$(git -C "$root" rev-parse --verify "${1:-HEAD}^{commit}")
+cache=${XDG_CACHE_HOME:-$HOME/.cache}/zorar-hassfest
+core="$cache/core"
+command -v uv > /dev/null || { echo "ci-local: uv is missing, see https://docs.astral.sh/uv/" >&2; exit 1; }
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+trap 'exit 130' INT TERM
+
+if [ -z "$(find "$cache/ready" -mtime -1 2> /dev/null)" ]; then
+    mkdir -p "$cache" "$work/core"
+    curl -fsSL --retry 5 --retry-all-errors https://codeload.github.com/home-assistant/core/tar.gz/refs/heads/dev \
+        | tar -xz -C "$work/core" --strip-components=1
+    rm -rf "$core" "$cache/ready"
+    mv "$work/core" "$core"
+    cd "$core"
+    pin() { sed -n "s/^\($1==[^ ;]*\).*/\1/p" "$2" | head -n 1; }
+    # The packages of hassfest's own Docker image (script/hassfest/docker/Dockerfile).
+    uv venv --quiet --clear --python "$(cut -d. -f1,2 .python-version)" "$cache/venv"
+    export VIRTUAL_ENV="$cache/venv"
+    uv pip install --quiet "$(pin pipdeptree requirements_test.txt)" "$(pin tqdm requirements_test.txt)" \
+        "$(pin ruff requirements_test_pre_commit.txt)"
+    uv pip install --quiet -c homeassistant/package_constraints.txt -r requirements.txt
+    uv pip install --quiet --no-deps -e packages/hassfest
+    touch "$cache/ready"
+fi
+
+mkdir "$work/commit"
+git -C "$root" archive "$sha" | tar -x -C "$work/commit"
+cd "$core"
+"$cache/venv/bin/python" -m script.hassfest --action validate \
+    --integration-path "$work/commit/custom_components/zorar"
+echo "ci-local: $sha passed hassfest."

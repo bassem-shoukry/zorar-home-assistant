@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Blocks a push of a branch until scripts/ci-local.sh has passed for the pushed commit.
+# Install once per clone: git config core.hooksPath scripts/hooks
+set -euo pipefail
+
+root=$(git rev-parse --show-toplevel)
+zero=0000000000000000000000000000000000000000
+while read -r _local_ref local_sha remote_ref _remote_sha; do
+    [ "$local_sha" = "$zero" ] && continue
+    case "$remote_ref" in
+        refs/heads/*) "$root/scripts/ci-local.sh" "$local_sha" < /dev/null ;;
+    esac
+done

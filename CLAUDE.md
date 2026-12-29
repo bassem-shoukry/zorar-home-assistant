@@ -28,6 +28,8 @@ uv run ruff check ../custom_components tests
 ```
 
 This repo's own CI (`.github/workflows/validate.yml`) runs only hassfest and the HACS check.
+Run `scripts/ci-local.sh` before every push: it runs the same hassfest here, in seconds. The pre-push hook (once
+per clone: `git config core.hooksPath scripts/hooks`) does it too. The HACS check runs only on GitHub.
 
 ## Behaviour to keep
 
